@@ -1,0 +1,358 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChurnIQ | Customer Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#101010;--card:#1c1c1c;--card2:#242424;--text:#f5f5f5;--muted:#a3a3a3;--line:#383838;--yellow:#facc15;--green:#4ade80;--red:#fb7185;--orange:#fb923c}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{background:#090909;border-bottom:2px solid var(--yellow);padding:22px clamp(18px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-size:28px;font-weight:800}.brand span{color:var(--yellow)}header p{color:var(--muted);margin-top:6px;font-size:13px}
+.header-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.status{font-size:12px;border:1px solid #555;border-radius:20px;padding:9px 12px;color:var(--yellow)}
+main{width:min(1250px,93%);margin:30px auto 45px}.section-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+h2{font-size:19px;color:var(--yellow)}h3{font-size:15px;color:var(--text);margin-bottom:16px}
+.muted,.panel-desc{color:var(--muted);font-size:13px;line-height:1.6;margin-top:6px}
+button{border:0;border-radius:8px;padding:11px 15px;cursor:pointer;font-size:13px;font-weight:700;transition:.2s}
+button:disabled{opacity:.6;cursor:wait}.primary{background:var(--yellow);color:#111}.primary:hover{background:#fde047}
+.secondary{background:#292929;color:var(--yellow);border:1px solid #555}.secondary:hover{border-color:var(--yellow)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-bottom:25px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:21px;box-shadow:0 5px 22px #0002}
+.card{border-top:3px solid var(--yellow);transition:transform .2s}.card:hover{transform:translateY(-3px);border-color:var(--yellow)}
+.card-label{color:var(--muted);font-size:13px}.card-value{font-size:32px;font-weight:800;color:var(--yellow);margin-top:12px;overflow-wrap:anywhere}.card-note{color:var(--muted);font-size:12px;margin-top:8px}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.85fr);gap:18px;align-items:start}.panel{margin-bottom:18px;min-width:0}.panel-desc{margin-bottom:17px}
+.search-row{display:flex;gap:9px;margin-bottom:15px}input,select{width:100%;padding:12px;border:1px solid #444;border-radius:8px;background:#111;color:var(--text);font-size:14px;outline:none}
+input:focus,select:focus{border-color:var(--yellow);box-shadow:0 0 0 2px #facc151f}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:590px;font-size:13px}
+th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--yellow);font-size:11px;text-transform:uppercase;letter-spacing:.4px;background:#292929}tbody tr:hover{background:#292715}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}.pill.yes{background:#4a2026;color:#fda4af}.pill.no{background:#183b29;color:#86efac}
+.chart{display:flex;flex-direction:column;gap:17px;margin-top:18px}.chart-label{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px}.chart-label strong{color:var(--yellow)}
+.bar-track,.contract-bar{height:11px;background:#383838;border-radius:99px;overflow:hidden}.bar,.contract-fill{height:100%;width:0;border-radius:99px;transition:width .5s ease}.bar.retained{background:var(--green)}.bar.churned{background:var(--red)}.bar.monthly{background:var(--yellow)}
+.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.chart-box{min-width:0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#171717}.chart-box canvas{width:100%!important;max-height:290px}
+.contract-item,.risk-item{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:15px;margin-top:12px}
+.contract-title{font-size:15px;font-weight:700;color:var(--yellow)}.contract-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.stat-box{background:#151515;border-radius:8px;padding:11px}.stat-box span{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.stat-box strong{font-size:19px}.rate-value{font-size:13px;color:var(--yellow);font-weight:700}.contract-fill{background:var(--yellow)}
+.risk-badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}.risk-high{background:#4a2026;color:#fda4af}.risk-medium{background:#4a3519;color:#fcd34d}.risk-low{background:#183b29;color:#86efac}
+.notice{border-radius:9px;padding:12px 14px;margin:12px 0 18px;font-size:13px;line-height:1.5;display:none}.notice.error{display:block;background:#3b1919;color:#fca5a5;border:1px solid #713333}.notice.success{display:block;background:#193321;color:#86efac;border:1px solid #315d3b}
+.lookup-result{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:14px;display:none;line-height:1.9;font-size:13px;overflow-wrap:anywhere;background:#151515}.lookup-result strong{color:var(--yellow)}
+.empty{text-align:center;padding:25px 12px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.chart-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.cards{grid-template-columns:1fr}.search-row{flex-direction:column}.card-value{font-size:28px}.panel{padding:16px}}
+
+/* ChurnIQ UI polish: modern dashboard styling; existing API and JS behavior preserved */
+:root{--bg:#0b0d10;--card:#14171c;--card2:#1a1e24;--text:#f7f8fa;--muted:#a1a8b3;--line:#2b3038;--yellow:#ffd43b;--green:#4ade80;--red:#fb7185;--orange:#fb923c}
+body{background:radial-gradient(ellipse at 8% 0%,#25200a 0,transparent 28%),radial-gradient(ellipse at 100% 12%,#17212b 0,transparent 30%),var(--bg);letter-spacing:.1px}
+header{position:relative;background:rgba(9,10,12,.94);backdrop-filter:blur(14px);padding:24px clamp(18px,4vw,52px);border-bottom:1px solid #5b4b12;box-shadow:0 10px 35px #0004}
+.brand{font-size:30px;letter-spacing:-1px}.brand span{color:var(--yellow)}header p{font-size:13px;letter-spacing:.3px}
+.status{background:#17170f;border-color:#65551a;color:#ffe47a}
+main{width:min(1320px,94%);margin:32px auto 48px}
+.section-heading{margin-bottom:20px}.section-heading h2{font-size:23px;letter-spacing:-.4px}.section-heading .muted{margin-top:7px}
+h2{font-size:18px;letter-spacing:-.25px;display:flex;align-items:center;gap:9px}
+h2:before{content:"";display:inline-block;width:4px;height:18px;border-radius:5px;background:var(--yellow);box-shadow:0 0 12px #ffd43b55}
+h3{font-size:14px;letter-spacing:.1px;color:#e8eaf0}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:26px}
+.card,.panel{background:linear-gradient(145deg,#171a20,#111318);border:1px solid #2b3038;border-radius:16px;padding:22px;box-shadow:0 12px 30px #0002}
+.card{position:relative;overflow:hidden;border-top:1px solid #4c421b;border-left:3px solid var(--yellow)}
+.card:after{content:"";position:absolute;width:105px;height:105px;right:-38px;top:-42px;border-radius:50%;background:#ffd43b0b;pointer-events:none}
+.card:hover{transform:translateY(-4px);border-color:#6d5c1c;box-shadow:0 15px 32px #0004}
+.card-label{font-size:12px;text-transform:uppercase;letter-spacing:.8px;font-weight:700;color:#aeb5c0}
+.card-value{font-size:35px;letter-spacing:-1px;color:var(--yellow);margin-top:14px}
+.card-note{font-size:12px;line-height:1.5}
+.layout{gap:20px;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr)}
+.panel{margin-bottom:20px}.panel-desc{font-size:12px;margin:9px 0 18px;color:#9da5b1}
+button{border-radius:9px;padding:12px 16px;letter-spacing:.1px}button:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+.primary{background:linear-gradient(135deg,#ffe36e,#ffd43b);box-shadow:0 5px 16px #ffd43b18}.primary:hover{background:#ffe16a;transform:translateY(-1px)}
+.secondary{background:#1b1e24;border-color:#3a404a;color:#e8d06a}.secondary:hover{background:#252a31;border-color:var(--yellow)}
+input,select{background:#0e1014;border-color:#343a44;border-radius:9px;padding:13px}
+input::placeholder{color:#747d89}
+.table-wrap{border:1px solid #2b3038;border-radius:10px}table{min-width:610px}th{background:#20242b;color:#ffdf62;padding:14px 12px;letter-spacing:.8px}td{padding:14px 12px;color:#e4e7ec}tbody tr{transition:background .15s}tbody tr:nth-child(even){background:#ffffff03}tbody tr:hover{background:#ffd43b0b}
+.pill{padding:6px 10px;letter-spacing:.2px}
+.chart-grid{gap:16px}.chart-box{background:linear-gradient(145deg,#15181d,#101216);border-color:#2b3038;border-radius:13px;padding:18px}.chart-box canvas{max-height:275px}
+.contract-item,.risk-item{background:#191d23;border-color:#2d333d;border-radius:11px;padding:16px}.contract-title{font-size:14px}.stat-box{background:#101216;border:1px solid #292e36}.stat-box span{letter-spacing:.3px}.stat-box strong{font-size:20px;color:#f3f4f6}
+.bar-track,.contract-bar{background:#2b3038}.notice{border-radius:10px}.lookup-result{background:#101216;border-color:#343a44}
+footer{border-top:1px solid #242830;padding-top:20px;margin-top:8px;color:#7f8793}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){header{padding:18px}.brand{font-size:27px}.header-right{width:100%;justify-content:space-between}.cards{grid-template-columns:1fr;gap:12px}.card{padding:19px}.card-value{font-size:30px}.chart-grid{grid-template-columns:1fr}.panel{padding:17px}main{width:94%;margin-top:22px}.section-heading h2{font-size:21px}}
+
+
+/* PREMIUM FINISH - visual-only overrides */
+:root{--bg:#07090d;--card:#11151c;--card2:#171d26;--text:#f7f8fc;--muted:#a5adba;--line:#2a3240;--yellow:#ffd43b;--green:#4ade80;--red:#fb7185;--orange:#fb923c}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(255,212,59,.13),transparent 31%),radial-gradient(ellipse at 92% 18%,rgba(59,130,246,.09),transparent 29%),#07090d;color:var(--text)}
+header{padding:28px clamp(20px,5vw,64px);background:rgba(7,9,13,.92);border-bottom:1px solid rgba(255,212,59,.38);box-shadow:0 14px 45px rgba(0,0,0,.42)}
+.brand{font-size:32px;font-weight:900;letter-spacing:-1.2px;text-shadow:0 0 24px rgba(255,212,59,.12)}
+.brand span{color:var(--yellow);text-shadow:0 0 18px rgba(255,212,59,.25)}
+.status{background:rgba(255,212,59,.08);border:1px solid rgba(255,212,59,.32);color:#ffe78b;box-shadow:inset 0 1px rgba(255,255,255,.04)}
+main{width:min(1380px,94%);margin:38px auto 56px}
+.section-heading{margin-bottom:24px}
+.section-heading h2{font-size:25px;font-weight:800;letter-spacing:-.7px}
+.section-heading .muted,.panel-desc{color:#a5adba}
+.cards{gap:20px;margin-bottom:30px}
+.card,.panel{background:linear-gradient(145deg,rgba(23,29,39,.98),rgba(12,15,21,.98));border:1px solid rgba(160,174,196,.15);border-radius:20px;box-shadow:0 18px 45px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035);backdrop-filter:blur(12px)}
+.card{padding:26px;min-height:154px;border-left:3px solid var(--yellow);border-top:1px solid rgba(255,212,59,.24);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.card:hover{transform:translateY(-6px);border-color:rgba(255,212,59,.65);box-shadow:0 22px 48px rgba(0,0,0,.4),0 0 0 1px rgba(255,212,59,.07)}
+.card-label{font-size:11px;letter-spacing:1.2px;color:#bac2ce}
+.card-value{font-size:42px;line-height:1.1;color:#ffdc58;text-shadow:0 0 22px rgba(255,212,59,.12);margin-top:17px}
+.card-note{color:#a5adba;margin-top:12px}
+.panel{padding:25px;margin-bottom:22px}
+.panel h3,.chart-box h3{font-size:15px;font-weight:750;color:#f3f5f9}
+.chart-grid{gap:20px}
+.chart-box{padding:22px;background:linear-gradient(145deg,#111720,#0c1016);border:1px solid rgba(160,174,196,.14);border-radius:16px;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+button{transition:transform .18s ease,box-shadow .18s ease,background .18s ease;border-radius:10px}
+.primary{background:linear-gradient(135deg,#ffe77d,#ffd43b);color:#17130a;box-shadow:0 8px 22px rgba(255,212,59,.14)}
+.primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(255,212,59,.22)}
+.secondary{background:#171d26;border:1px solid #354052;color:#ffdf62}
+input,select{background:#090d13;border-color:#303949;color:#f7f8fc}
+input:focus,select:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,59,.12)}
+th{background:#1b222d;color:#ffdf62}
+td{color:#e9edf4}
+tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+tbody tr:hover{background:rgba(255,212,59,.07)}
+.notice.success{background:rgba(34,197,94,.10);border-color:rgba(74,222,128,.25);color:#9bf2b5}
+@media(max-width:850px){header{padding:22px 18px}.card{padding:21px}.card-value{font-size:36px}.panel{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">Churn<span>IQ</span></div><p>Customer Intelligence · Retention & Revenue</p></div>
+  <div class="header-right"><span class="status" id="connectionStatus">Connecting...</span><button class="primary" id="refreshButton" type="button">↻ Refresh data</button></div>
+</header>
+<main>
+  <section class="section-heading"><div><h2>Dashboard Overview</h2><p class="muted">A live view of customer retention, contract mix and revenue indicators.</p></div></section>
+  <div id="notice" class="notice" role="status"></div>
+
+  <section class="cards">
+    <article class="card"><div class="card-label">Total Customers</div><div class="card-value" id="totalCustomers">—</div><div class="card-note">Records loaded from MySQL</div></article>
+    <article class="card"><div class="card-label">Retained Customers</div><div class="card-value" id="retainedCustomers">—</div><div class="card-note">Saved churn status: No</div></article>
+    <article class="card"><div class="card-label">Churned Customers</div><div class="card-value" id="churnedCustomers">—</div><div class="card-note">Saved churn status: Yes</div></article>
+  </section>
+
+  <section class="panel">
+    <h2>Interactive Analytics</h2><p class="panel-desc">Contract distribution, churn status and monthly revenue comparison. Charts update when data is refreshed.</p>
+    <div class="chart-grid">
+      <div class="chart-box"><h3>Customers by Contract Type</h3><canvas id="contractChart"></canvas></div>
+      <div class="chart-box"><h3>Churn Status Distribution</h3><canvas id="churnChart"></canvas></div>
+      <div class="chart-box"><h3>Monthly Revenue by Contract</h3><canvas id="revenueChart"></canvas></div>
+    </div>
+    <p class="muted" style="margin-top:14px">Revenue is estimated as the sum of monthly charges for customers in each contract group. Yearly contract charges are not multiplied by 12.</p>
+  </section>
+
+  <section class="layout">
+    <div class="panel">
+      <h2>Customer Records</h2><p class="panel-desc">Search by customer ID, contract type or churn status. Source: /api/customers</p>
+      <div class="search-row"><input id="searchInput" type="search" placeholder="Search ID, contract or status..." aria-label="Search customers"><button class="secondary" id="clearSearchButton" type="button">Clear search</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Customer ID</th><th>Tenure (months)</th><th>Monthly Charges</th><th>Contract</th><th>Churn Status</th></tr></thead><tbody id="customerTableBody"><tr><td colspan="5" class="empty">Loading customers...</td></tr></tbody></table></div>
+    </div>
+    <div>
+      <section class="panel">
+        <h2>Churn Overview</h2><p class="panel-desc">Distribution of saved customer churn statuses. This is not an ML prediction.</p>
+        <div class="chart">
+          <div><div class="chart-label"><span>Retained</span><strong id="retainedCountLabel">0</strong></div><div class="bar-track"><div class="bar retained" id="retainedBar"></div></div></div>
+          <div><div class="chart-label"><span>Churned</span><strong id="churnedCountLabel">0</strong></div><div class="bar-track"><div class="bar churned" id="churnedBar"></div></div></div>
+          <div><div class="chart-label"><span>Monthly Contracts</span><strong id="monthlyCountLabel">0</strong></div><div class="bar-track"><div class="bar monthly" id="monthlyBar"></div></div></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Contract Analysis</h2><p class="panel-desc">Compare customer churn rates across contract types.</p>
+        <div id="contractStatus" class="muted">Loading contract analysis...</div><div id="contractResults"></div>
+      </section>
+      <section class="panel">
+        <h2>Revenue Analysis</h2><p class="panel-desc">Revenue estimates calculated from monthly charges in the customer records.</p>
+        <div class="contract-item"><div class="contract-title">Total Monthly Charges</div><div class="card-value" style="font-size:25px" id="totalMonthlyRevenue">—</div></div>
+        <div class="contract-item"><div class="contract-title">Average Monthly Charge</div><div class="card-value" style="font-size:25px" id="averageRevenue">—</div></div>
+        <p class="muted" id="revenueNote">Calculating from loaded records...</p>
+      </section>
+      <section class="panel">
+        <h2>Customer Risk Analysis</h2><p class="panel-desc">Demo rule-based score, not a trained prediction model. Existing churn status is shown separately and is not used as a risk-score input.</p>
+        <div class="contract-stats">
+          <div class="stat-box"><span>High risk</span><strong id="highRiskCount">—</strong></div>
+          <div class="stat-box"><span>Medium risk</span><strong id="mediumRiskCount">—</strong></div>
+        </div>
+        <div id="riskResults"></div>
+      </section>
+      <section class="panel">
+        <h2>Find a Customer</h2><p class="panel-desc">Enter a customer ID to view its current database record.</p>
+        <form id="lookupForm"><input id="customerIdInput" type="text" placeholder="e.g. CUST101" aria-label="Customer ID" required><button class="primary" style="width:100%;margin-top:10px" type="submit">Find customer</button></form>
+        <div class="lookup-result" id="lookupResult" aria-live="polite"></div>
+      </section>
+    </div>
+  </section>
+</main>
+<footer>ChurnIQ · MySQL + Spring Boot · Rule-based risk analysis, not an ML prediction</footer>
+
+<script>
+const API_URL = "/api/customers";
+const CONTRACT_API_URL = "/api/customers/contract-analysis";
+let customers = [];
+let contractChartInstance = null;
+let churnChartInstance = null;
+let revenueChartInstance = null;
+const $ = id => document.getElementById(id);
+const money = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
+
+function normalise(value){return String(value ?? "").trim().toLowerCase();}
+function escapeHtml(value){return String(value ?? "").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
+function isChurned(customer){return normalise(customer.churnStatus)==="yes";}
+function showNotice(message,type){$("notice").textContent=message;$("notice").className="notice "+type;}
+function clearNotice(){$("notice").textContent="";$("notice").className="notice";}
+
+function renderTable(){
+  const query=normalise($("searchInput").value);
+  const filtered=customers.filter(c=>normalise(c.customerId).includes(query)||normalise(c.contractType).includes(query)||normalise(c.churnStatus).includes(query));
+  if(!filtered.length){$("customerTableBody").innerHTML='<tr><td colspan="5" class="empty">No matching customers found.</td></tr>';return;}
+  $("customerTableBody").innerHTML=filtered.map(c=>{
+    const charges=Number(c.monthlyCharges);
+    return `<tr><td>${escapeHtml(c.customerId||"—")}</td><td>${escapeHtml(c.tenure??"—")}</td><td>${Number.isFinite(charges)?money(charges):"—"}</td><td>${escapeHtml(c.contractType||"—")}</td><td><span class="pill ${isChurned(c)?"yes":"no"}">${escapeHtml(c.churnStatus||"Unknown")}</span></td></tr>`;
+  }).join("");
+}
+
+function renderSummary(){
+  const total=customers.length;
+  const churned=customers.filter(isChurned).length;
+  const retained=customers.filter(c=>normalise(c.churnStatus)==="no").length;
+  const monthly=customers.filter(c=>normalise(c.contractType)==="monthly").length;
+  $("totalCustomers").textContent=total;
+  $("retainedCustomers").textContent=retained;
+  $("churnedCustomers").textContent=churned;
+  $("retainedCountLabel").textContent=retained;
+  $("churnedCountLabel").textContent=churned;
+  $("monthlyCountLabel").textContent=monthly;
+  const denominator=total||1;
+  $("retainedBar").style.width=(retained/denominator*100)+"%";
+  $("churnedBar").style.width=(churned/denominator*100)+"%";
+  $("monthlyBar").style.width=(monthly/denominator*100)+"%";
+}
+
+function renderContractAnalysis(rows){
+  if(!Array.isArray(rows)||!rows.length){$("contractStatus").textContent="No contract analysis results."; $("contractResults").innerHTML="";return;}
+  $("contractStatus").textContent="Live result from the Spring Boot contract-analysis API.";
+  $("contractResults").innerHTML=rows.map(row=>{
+    const type=String(row.contractType??"Unknown");
+    const total=Number(row.totalCustomers)||0;
+    const churned=Number(row.churnedCustomers)||0;
+    const rate=Number(row.churnPercentage)||0;
+    return `<article class="contract-item"><div class="contract-title">${escapeHtml(type)} Contract</div><div class="contract-stats"><div class="stat-box"><span>Total customers</span><strong>${total}</strong></div><div class="stat-box"><span>Churned customers</span><strong>${churned}</strong></div></div><div class="chart-label"><span>Churn rate</span><strong class="rate-value">${rate.toFixed(2)}%</strong></div><div class="contract-bar"><div class="contract-fill" style="width:${Math.min(100,Math.max(0,rate))}%"></div></div></article>`;
+  }).join("");
+}
+
+function renderRevenue(){
+  const total=customers.reduce((sum,c)=>sum+(Number(c.monthlyCharges)||0),0);
+  $("totalMonthlyRevenue").textContent=money(total);
+  $("averageRevenue").textContent=customers.length?money(total/customers.length):money(0);
+  $("revenueNote").textContent="Sum of monthly_charges across "+customers.length+" loaded customers. This is a monthly-charge estimate, not confirmed cash collected.";
+}
+
+function calculateRisk(customer){
+  let score=0;
+  const tenure=Number(customer.tenure);
+  const contract=normalise(customer.contractType);
+  if(Number.isFinite(tenure)&&tenure<=6) score+=2;
+  else if(Number.isFinite(tenure)&&tenure<=12) score+=1;
+  if(contract==="monthly") score+=1;
+  let level="Low";
+  if(score>=3) level="High";
+  else if(score>=2) level="Medium";
+  return {score,level};
+}
+
+function renderRisk(){
+  const riskCustomers=customers.map(c=>({...c,risk:calculateRisk(c)}));
+  const high=riskCustomers.filter(c=>c.risk.level==="High");
+  const medium=riskCustomers.filter(c=>c.risk.level==="Medium");
+  $("highRiskCount").textContent=high.length;
+  $("mediumRiskCount").textContent=medium.length;
+  const ranked=[...riskCustomers].sort((a,b)=>b.risk.score-a.risk.score||Number(a.tenure??999)-Number(b.tenure??999)).slice(0,8);
+  if(!ranked.length){$("riskResults").innerHTML='<p class="muted">No customer data available.</p>';return;}
+  $("riskResults").innerHTML=ranked.map(c=>{
+    const level=c.risk.level;
+    const badge=level==="High"?"risk-high":level==="Medium"?"risk-medium":"risk-low";
+    return `<div class="risk-item"><div class="chart-label"><strong>${escapeHtml(c.customerId||"Unknown")}</strong><span class="risk-badge ${badge}">${level} risk · score ${c.risk.score}/3</span></div><p class="muted">Tenure: ${escapeHtml(c.tenure??"—")} months · Contract: ${escapeHtml(c.contractType??"—")} · Stored churn status: ${escapeHtml(c.churnStatus??"Unknown")}</p></div>`;
+  }).join("");
+}
+
+function renderCharts(){
+  if(typeof Chart==="undefined"){
+    $("contractChart").insertAdjacentHTML("afterend",'<p class="muted">Chart.js could not load. Check internet connection and refresh.</p>');
+    return;
+  }
+  const counts={};
+  const churn={Yes:0,No:0,Unknown:0};
+  const revenue={};
+  customers.forEach(c=>{
+    const type=String(c.contractType||"Unknown");
+    counts[type]=(counts[type]||0)+1;
+    const status=normalise(c.churnStatus);
+    if(status==="yes")churn.Yes++;
+    else if(status==="no")churn.No++;
+    else churn.Unknown++;
+    revenue[type]=(revenue[type]||0)+(Number(c.monthlyCharges)||0);
+  });
+  const labels=Object.keys(counts);
+  const commonOptions={responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:"#f5f5f5"}}}};
+  if(contractChartInstance)contractChartInstance.destroy();
+  contractChartInstance=new Chart($("contractChart"),{type:"bar",data:{labels,datasets:[{label:"Customers",data:labels.map(k=>counts[k]),backgroundColor:"#facc15",borderRadius:6}]},options:{...commonOptions,scales:{x:{ticks:{color:"#ddd"},grid:{color:"#333"}},y:{beginAtZero:true,ticks:{precision:0,color:"#ddd"},grid:{color:"#333"}}}}});
+  if(churnChartInstance)churnChartInstance.destroy();
+  const churnLabels=Object.keys(churn).filter(k=>churn[k]>0);
+  churnChartInstance=new Chart($("churnChart"),{type:"pie",data:{labels:churnLabels,datasets:[{data:churnLabels.map(k=>churn[k]),backgroundColor:churnLabels.map(k=>k==="Yes"?"#fb7185":k==="No"?"#facc15":"#9ca3af"),borderColor:"#1c1c1c",borderWidth:3}]},options:commonOptions});
+  if(revenueChartInstance)revenueChartInstance.destroy();
+  revenueChartInstance=new Chart($("revenueChart"),{type:"bar",data:{labels,datasets:[{label:"Sum of monthly charges (₹)",data:labels.map(k=>Number(revenue[k].toFixed(2))),backgroundColor:["#facc15","#a3a3a3","#fb923c"],borderRadius:6}]},options:{...commonOptions,scales:{x:{ticks:{color:"#ddd"},grid:{color:"#333"}},y:{beginAtZero:true,ticks:{color:"#ddd",callback:value=>"₹"+value},grid:{color:"#333"}}}}});
+}
+
+async function loadContractAnalysis(){
+  $("contractStatus").textContent="Loading contract analysis...";
+  try{
+    const response=await fetch(CONTRACT_API_URL,{headers:{"Accept":"application/json"},cache:"no-store"});
+    if(!response.ok)throw new Error("Contract API HTTP "+response.status);
+    renderContractAnalysis(await response.json());
+  }catch(error){
+    $("contractStatus").textContent="Contract API unavailable: "+error.message;
+    $("contractResults").innerHTML='<p class="muted">Check /api/customers/contract-analysis in your browser and inspect the Spring Boot terminal.</p>';
+  }
+}
+
+async function loadCustomers(){
+  const button=$("refreshButton");
+  button.disabled=true;
+  $("connectionStatus").textContent="Loading...";
+  clearNotice();
+  try{
+    const response=await fetch(API_URL,{headers:{"Accept":"application/json"},cache:"no-store"});
+    if(!response.ok)throw new Error("Customer API HTTP "+response.status);
+    const data=await response.json();
+    if(!Array.isArray(data))throw new Error("Customer API did not return a JSON array.");
+    customers=data;
+    renderSummary();
+    renderTable();
+    renderRevenue();
+    renderRisk();
+    renderCharts();
+    $("connectionStatus").textContent="API connected";
+    showNotice("Loaded "+customers.length+" customer record(s). Charts and analysis refreshed.","success");
+  }catch(error){
+    $("connectionStatus").textContent="API connection failed";
+    showNotice("Could not load customer data: "+error.message+". Check that Spring Boot is running.", "error");
+  }finally{
+    button.disabled=false;
+  }
+  await loadContractAnalysis();
+}
+
+$("refreshButton").addEventListener("click",loadCustomers);
+$("searchInput").addEventListener("input",renderTable);
+$("clearSearchButton").addEventListener("click",()=>{$("searchInput").value="";renderTable();});
+$("lookupForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const requestedId=normalise($("customerIdInput").value);
+  const customer=customers.find(c=>normalise(c.customerId)===requestedId);
+  const result=$("lookupResult");
+  result.style.display="block";
+  if(!customer){result.textContent="Customer not found in the loaded records.";return;}
+  const charges=Number(customer.monthlyCharges);
+  result.innerHTML=`<strong>Customer Details</strong><br>Customer ID: ${escapeHtml(customer.customerId)}<br>Tenure: ${escapeHtml(customer.tenure??"—")} months<br>Monthly Charges: ${Number.isFinite(charges)?money(charges):"—"}<br>Contract: ${escapeHtml(customer.contractType??"—")}<br>Churn Status: ${escapeHtml(customer.churnStatus??"Unknown")}<br>Risk Level: ${calculateRisk(customer).level}`;
+});
+loadCustomers();
+</script>
+</body>
+</h
